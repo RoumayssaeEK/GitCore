@@ -1,0 +1,25 @@
+
+{
+  "name": "gitcore",
+  "version": "1.0.0",
+  "description": "A lightweight version control system built with JavaScript",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/RoumayssaeEK/GitCore.git"
+  },
+  "keywords": [
+    "git",
+    "version-control",
+    "javascript",
+    "nodejs"
+  ],
+  "license": "MIT",
+  "devDependencies": {
+    "vitest": "^5.1.2"
+  }
+}
