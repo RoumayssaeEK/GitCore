@@ -6,6 +6,8 @@ import { createCommit } from "./commands/commit.js";
 import { getCommitHistory } from "./commands/log.js";
 import { manageBranch } from "./commands/branch.js";
 import { checkoutBranch } from "./commands/checkout.js";
+import { getRepositoryStatus } from "./commands/status.js";
+import { getFileDiff } from "./commands/diff.js";
 
 const [command, ...args] = process.argv.slice(2);
 
@@ -105,7 +107,59 @@ async function main() {
                 console.log(`Switched to branch '${branch}'.`);
                 break;
             }
+            case "status": {
+                const [directory] = args;
+                const status = await getRepositoryStatus(directory);
 
+                console.log(`On branch ${status.branch}`);
+                console.log("\nChanges to be committed:");
+                if (status.staged.length > 0) {
+                    for (const file of status.staged) {
+                        console.log(`  ${file}`);
+                    }
+                } else {
+                    console.log("  (no changes to commit)");
+                }
+
+                console.log("\nChanges not staged for commit:");
+                if (status.modified.length > 0) {
+                    for (const file of status.modified) {
+                        console.log(`  ${file}`);
+                    }
+                } else {
+                    console.log("  (no changes to commit)");
+                }
+
+                console.log("\nUntracked files:");
+                if (status.untracked.length > 0) {
+                    for (const file of status.untracked) {
+                        console.log(`  ${file}`);
+                    }
+                } else {
+                    console.log("  (no untracked files)");
+                }
+
+                console.log("\nDeleted files:");
+                if (status.deleted.length > 0) {
+                    for (const file of status.deleted) {
+                        console.log(`  ${file}`);
+                    }
+                } else {
+                    console.log("  (no deleted files)");
+                }
+                break;
+            }
+            case "diff": {
+                const [directory, filename] = args;
+                
+                if(!filename) {
+                    throw new Error("Please specify a filename to view the diff.");
+                }
+
+                const diff = await getFileDiff(filename, directory);
+                console.log('\n${diff}\n');
+                break;
+            }
             default:
                 console.log("GitCore - Lightweight Version Control System");
                 console.log("\nAvailable commands:");

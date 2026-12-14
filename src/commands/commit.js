@@ -6,7 +6,6 @@ export async function createCommit(message, directory = process.cwd()) {
     const repositoryPath = path.resolve(directory);
     const gitCorePath = path.join(repositoryPath, ".gitcore");
 
-    // Check that the repository exists
     try {
         await fs.access(gitCorePath);
     } catch {
@@ -17,14 +16,12 @@ export async function createCommit(message, directory = process.cwd()) {
         throw new Error("Commit message cannot be empty.");
     }
 
-    // Read staged files
     const stagingPath = path.join(gitCorePath, "staging.json");
-
-    let files;
+    let stagedFiles;
 
     try {
         const data = await fs.readFile(stagingPath, "utf-8");
-        files = JSON.parse(data);
+        stagedFiles = JSON.parse(data);
     } catch (error) {
         if (error.code === "ENOENT") {
             throw new Error("Nothing to commit.");
@@ -32,7 +29,7 @@ export async function createCommit(message, directory = process.cwd()) {
         throw error;
     }
 
-    if (Object.keys(files).length === 0) {
+    if (Object.keys(stagedFiles).length === 0) {
         throw new Error("Nothing to commit.");
     }
 
@@ -40,7 +37,6 @@ export async function createCommit(message, directory = process.cwd()) {
     const headPath = path.join(gitCorePath, "HEAD");
     const head = await fs.readFile(headPath, "utf-8");
     const branchReference = head.trim().replace("ref: ", "");
-
     const branchPath = path.join(gitCorePath, branchReference);
 
     let parent = null;
@@ -51,7 +47,27 @@ export async function createCommit(message, directory = process.cwd()) {
         if (error.code !== "ENOENT") throw error;
     }
 
-    // Create the commit object
+    // Load the previous snapshot
+    let previousFiles = {};
+
+    if (parent) {
+        const parentPath = path.join(
+            gitCorePath,
+            "objects",
+            `${parent}.json`
+        );
+
+        const parentData = await fs.readFile(parentPath, "utf-8");
+        const parentCommit = JSON.parse(parentData);
+        previousFiles = parentCommit.files;
+    }
+
+    // Build the complete snapshot
+    const files = {
+        ...previousFiles,
+        ...stagedFiles
+    };
+
     const timestamp = new Date().toISOString();
 
     const commitData = {
@@ -62,15 +78,11 @@ export async function createCommit(message, directory = process.cwd()) {
     };
 
     const content = JSON.stringify(commitData);
-
     const id = createHash("sha256")
         .update(content)
         .digest("hex");
 
-    const commit = {
-        id,
-        ...commitData
-    };
+    const commit = { id, ...commitData };
 
     // Save the commit
     const objectsPath = path.join(gitCorePath, "objects");
